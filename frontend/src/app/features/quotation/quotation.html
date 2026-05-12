@@ -1,0 +1,173 @@
+<div class="min-h-screen bg-slate-50">
+  <header class="bg-white border-b border-slate-200">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <h1 class="text-lg font-semibold text-slate-900">Quotation</h1>
+      <button
+        type="button"
+        (click)="logout()"
+        [disabled]="loggingOut()"
+        class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        @if (loggingOut()) {
+          Signing out…
+        } @else {
+          Sign out
+        }
+      </button>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-10">
+    <div class="grid gap-8 lg:grid-cols-2">
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="text-base font-semibold text-slate-900">Request a quotation</h2>
+        <p class="mt-1 text-sm text-slate-500">
+          Fill out the form below to fetch a quotation from the API.
+        </p>
+
+        <form [formGroup]="form" (ngSubmit)="submit()" class="mt-6 space-y-5" novalidate>
+          <div>
+            <label for="age" class="block text-sm font-medium text-slate-700 mb-1">
+              Age(s) list
+            </label>
+            <input
+              id="age"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              formControlName="age"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              placeholder="e.g. 30 or 28,35,46"
+            />
+            <p class="mt-1 text-xs text-slate-500">
+              Enter a single age or several separated by commas.
+            </p>
+            @if (form.controls.age.touched && form.controls.age.invalid) {
+              <p class="mt-1 text-xs text-red-600">
+                @if (form.controls.age.hasError('required')) {
+                  Age is required.
+                } @else if (form.controls.age.hasError('ageFormat')) {
+                  Use numbers separated by commas, e.g. 28,35,46.
+                } @else if (form.controls.age.hasError('ageRange')) {
+                  Each age must be between 0 and 120.
+                }
+              </p>
+            }
+          </div>
+
+          <div>
+            <label for="currency" class="block text-sm font-medium text-slate-700 mb-1">
+              Currency
+            </label>
+            <select
+              id="currency"
+              formControlName="currency_id"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-slate-50"
+              [disabled]="currenciesLoading() || !!currenciesError()"
+            >
+              <option [ngValue]="null" disabled>
+                @if (currenciesLoading()) {
+                  Loading currencies…
+                } @else {
+                  Select a currency
+                }
+              </option>
+              @for (c of currencies(); track c.id) {
+                <option [ngValue]="c.currency">{{ c.currency }}</option>
+              }
+            </select>
+
+            @if (currenciesError(); as err) {
+              <div class="mt-2 flex items-center justify-between text-xs text-red-600">
+                <span>{{ err }}</span>
+                <button
+                  type="button"
+                  (click)="loadCurrencies()"
+                  class="font-medium text-indigo-600 hover:text-indigo-700"
+                >
+                  Retry
+                </button>
+              </div>
+            } @else if (form.controls.currency_id.touched && form.controls.currency_id.invalid) {
+              <p class="mt-1 text-xs text-red-600">Currency is required.</p>
+            }
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="start_date" class="block text-sm font-medium text-slate-700 mb-1">
+                Start date
+              </label>
+              <input
+                id="start_date"
+                type="date"
+                formControlName="start_date"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              />
+              @if (form.controls.start_date.touched && form.controls.start_date.hasError('required')) {
+                <p class="mt-1 text-xs text-red-600">Start date is required.</p>
+              }
+            </div>
+
+            <div>
+              <label for="end_date" class="block text-sm font-medium text-slate-700 mb-1">
+                End date
+              </label>
+              <input
+                id="end_date"
+                type="date"
+                formControlName="end_date"
+                [min]="form.controls.start_date.value"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              />
+              @if (form.controls.end_date.touched && form.controls.end_date.hasError('required')) {
+                <p class="mt-1 text-xs text-red-600">End date is required.</p>
+              }
+            </div>
+          </div>
+
+          @if (form.hasError('dateRange') && form.controls.end_date.touched) {
+            <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              End date must be the same as or after the start date.
+            </div>
+          }
+
+          @if (submitError(); as err) {
+            <div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {{ err }}
+            </div>
+          }
+
+          <button
+            type="submit"
+            [disabled]="submitting()"
+            class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-indigo-400"
+          >
+            @if (submitting()) {
+              Fetching quotation…
+            } @else {
+              Get quotation
+            }
+          </button>
+        </form>
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="text-base font-semibold text-slate-900">Result</h2>
+        <p class="mt-1 text-sm text-slate-500">
+          The API response will be shown here.
+        </p>
+
+        <div class="mt-6">
+          @if (result(); as r) {
+            <pre class="max-h-[480px] overflow-auto rounded-lg bg-slate-900 px-4 py-3 text-xs text-slate-100">{{ prettyJson(r) }}</pre>
+          } @else {
+            <div class="flex h-40 items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm text-slate-500">
+              No quotation requested yet.
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
